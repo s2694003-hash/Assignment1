@@ -12,6 +12,7 @@ def factorial(x):
 
 
 MAX_DIGITS = 12  # 入力・表示できる桁数
+#幅的には32桁ほど表示したいが、floatの精度が15桁程度なので、12桁に丸めることで計算の正確さを保つ。
 
 
 # 表示中の数xを1つ受け取る科学計算
@@ -44,6 +45,9 @@ class CalcButton(ft.Button):
 class DigitButton(CalcButton):
     bgcolor: ft.Colors = ft.Colors.WHITE_24
     color: ft.Colors = ft.Colors.WHITE
+    style: ft.ButtonStyle = field(
+        default_factory=lambda: ft.ButtonStyle(padding=0)
+    )
 
 
 @ft.control
@@ -62,6 +66,9 @@ class ExtraActionButton(CalcButton):
 class SciButton(CalcButton):
     bgcolor: ft.Colors = ft.Colors.WHITE_10
     color: ft.Colors = ft.Colors.WHITE
+    style: ft.ButtonStyle = field(
+        default_factory=lambda: ft.ButtonStyle(padding=0)
+    )
 
 
 @ft.control
