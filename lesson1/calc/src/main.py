@@ -1,6 +1,35 @@
+import math
 from dataclasses import field
 
 import flet as ft
+
+
+def factorial(x):
+    # 0以上の整数だけ計算できる（171!以上はfloatに収まらないのでエラー）
+    if x < 0 or x % 1 != 0 or x > 170:
+        raise ValueError
+    return math.factorial(int(x))
+
+
+# 表示中の数xを1つ受け取る科学計算
+UNARY_FUNCS = {
+    "x²": lambda x: x**2,
+    "√x": math.sqrt,
+    "1/x": lambda x: 1 / x,
+    "x!": factorial,
+    "ln": math.log,
+    "log₁₀": math.log10,
+    "sin": lambda x: math.sin(math.radians(x)),  # 度数法
+    "cos": lambda x: math.cos(math.radians(x)),  # 度数法
+}
+
+
+def apply_unary(name, x):
+    try:
+        # 小数の誤差を丸める（sin 30° = 0.49999999999999994 → 0.5）
+        return round(UNARY_FUNCS[name](x), 10)
+    except (ValueError, ZeroDivisionError, OverflowError):
+        return "Error"
 
 
 @ft.control
@@ -36,6 +65,8 @@ class SciButton(CalcButton):
 class CalcApp(ft.Container):
     def init(self):
         self.reset()
+        self.last_operator = None  # = の連続押し用：最後の演算子
+        self.last_operand = 0  # = の連続押し用：最後の2つ目の数
         self.width = 500
         self.bgcolor = ft.Colors.BLACK
         self.border_radius = ft.BorderRadius.all(20)
@@ -100,9 +131,33 @@ class CalcApp(ft.Container):
     def button_clicked(self, e):
         data = e.control.content
         print(f"Button clicked with data = {data}")
+        if data != "=":
+            # = 以外を押したら、= の連続押しは終わり
+            self.last_operator = None
+
         if self.result.value == "Error" or data == "AC":
             self.result.value = "0"
             self.reset()
+            self.last_operator = None
+
+        elif data == "←":
+            if not self.new_operand:
+                value = str(self.result.value)[:-1]
+                if value in ("", "-"):#-だけ残る時も
+                    value = "0"
+                self.result.value = value
+
+        elif data in UNARY_FUNCS:
+            result = apply_unary(data, float(self.result.value))
+            if result == "Error":
+                self.result.value = "Error"
+            else:
+                self.result.value = self.format_number(result)
+            self.new_operand = True
+
+        elif data == "π":
+            self.result.value = round(math.pi, 10)
+            self.new_operand = True
 
         elif data in ("1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "."):
             if self.result.value == "0" or self.new_operand:
@@ -111,11 +166,12 @@ class CalcApp(ft.Container):
             else:
                 self.result.value = self.result.value + data
 
-        elif data in ("+", "-", "*", "/"):
+        elif data in ("+", "-", "*", "/", "xʸ"):
             self.result.value = self.calculate(
                 self.operand1, float(self.result.value), self.operator
             )
             self.operator = data
+            self.operator_pressed = True
             if self.result.value == "Error":
                 self.operand1 = "0"
             else:
@@ -123,9 +179,20 @@ class CalcApp(ft.Container):
             self.new_operand = True
 
         elif data in ("="):
-            self.result.value = self.calculate(
-                self.operand1, float(self.result.value), self.operator
-            )
+            if self.last_operator is not None:
+                # 2回目以降の = ：答えに同じ計算をもう一度かける
+                self.result.value = self.calculate(
+                    float(self.result.value), self.last_operand, self.last_operator
+                )
+            else:
+                operand2 = float(self.result.value)
+                self.result.value = self.calculate(
+                    self.operand1, operand2, self.operator
+                )
+                if self.operator_pressed:
+                    # 次の = のために、演算子と2つ目の数を覚えておく
+                    self.last_operator = self.operator
+                    self.last_operand = operand2
             self.reset()
 
         elif data in ("%"):
@@ -165,10 +232,21 @@ class CalcApp(ft.Container):
             else:
                 return self.format_number(operand1 / operand2)
 
+        elif operator == "xʸ":
+            try:
+                result = operand1**operand2
+            except (ZeroDivisionError, OverflowError):
+                return "Error"
+            # 負の数の小数乗（例：(-8)^0.5）は複素数になるのでエラー
+            if isinstance(result, complex):
+                return "Error"
+            return self.format_number(round(result, 10))
+
     def reset(self):
         self.operator = "+"
         self.operand1 = 0
         self.new_operand = True
+        self.operator_pressed = False
 
 
 def main(page: ft.Page):
