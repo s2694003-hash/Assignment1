@@ -40,8 +40,8 @@ class CalcApp(ft.Container):
                 ft.Row(controls=[self.result], alignment=ft.MainAxisAlignment.END),
                 ft.Row(
                     controls=[
+                        ExtraActionButton(content="←", on_click=self.button_clicked),
                         ExtraActionButton(content="AC", on_click=self.button_clicked),
-                        ExtraActionButton(content="+/-", on_click=self.button_clicked),
                         ExtraActionButton(content="%", on_click=self.button_clicked),
                         ActionButton(content="/", on_click=self.button_clicked),
                     ]
@@ -72,7 +72,8 @@ class CalcApp(ft.Container):
                 ),
                 ft.Row(
                     controls=[
-                        DigitButton(content="0", expand=2, on_click=self.button_clicked),
+                        DigitButton(content="+/-", on_click=self.button_clicked),
+                        DigitButton(content="0", on_click=self.button_clicked),
                         DigitButton(content=".", on_click=self.button_clicked),
                         ActionButton(content="=", on_click=self.button_clicked),
                     ]
