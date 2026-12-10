@@ -65,6 +65,8 @@ class SciButton(CalcButton):
 class CalcApp(ft.Container):
     def init(self):
         self.reset()
+        self.last_operator = None  # = の連続押し用：最後の演算子
+        self.last_operand = 0  # = の連続押し用：最後の2つ目の数
         self.width = 500
         self.bgcolor = ft.Colors.BLACK
         self.border_radius = ft.BorderRadius.all(20)
@@ -129,9 +131,14 @@ class CalcApp(ft.Container):
     def button_clicked(self, e):
         data = e.control.content
         print(f"Button clicked with data = {data}")
+        if data != "=":
+            # = 以外を押したら、= の連続押しは終わり
+            self.last_operator = None
+
         if self.result.value == "Error" or data == "AC":
             self.result.value = "0"
             self.reset()
+            self.last_operator = None
 
         elif data == "←":
             if not self.new_operand:
@@ -164,6 +171,7 @@ class CalcApp(ft.Container):
                 self.operand1, float(self.result.value), self.operator
             )
             self.operator = data
+            self.operator_pressed = True
             if self.result.value == "Error":
                 self.operand1 = "0"
             else:
@@ -171,9 +179,20 @@ class CalcApp(ft.Container):
             self.new_operand = True
 
         elif data in ("="):
-            self.result.value = self.calculate(
-                self.operand1, float(self.result.value), self.operator
-            )
+            if self.last_operator is not None:
+                # 2回目以降の = ：答えに同じ計算をもう一度かける
+                self.result.value = self.calculate(
+                    float(self.result.value), self.last_operand, self.last_operator
+                )
+            else:
+                operand2 = float(self.result.value)
+                self.result.value = self.calculate(
+                    self.operand1, operand2, self.operator
+                )
+                if self.operator_pressed:
+                    # 次の = のために、演算子と2つ目の数を覚えておく
+                    self.last_operator = self.operator
+                    self.last_operand = operand2
             self.reset()
 
         elif data in ("%"):
@@ -227,6 +246,7 @@ class CalcApp(ft.Container):
         self.operator = "+"
         self.operand1 = 0
         self.new_operand = True
+        self.operator_pressed = False
 
 
 def main(page: ft.Page):
