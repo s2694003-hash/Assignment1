@@ -1,6 +1,35 @@
+import math
 from dataclasses import field
 
 import flet as ft
+
+
+def factorial(x):
+    # 0以上の整数だけ計算できる（171!以上はfloatに収まらないのでエラー）
+    if x < 0 or x % 1 != 0 or x > 170:
+        raise ValueError
+    return math.factorial(int(x))
+
+
+# 表示中の数xを1つ受け取る科学計算
+UNARY_FUNCS = {
+    "x²": lambda x: x**2,
+    "√x": math.sqrt,
+    "1/x": lambda x: 1 / x,
+    "x!": factorial,
+    "ln": math.log,
+    "log₁₀": math.log10,
+    "sin": lambda x: math.sin(math.radians(x)),  # 度数法
+    "cos": lambda x: math.cos(math.radians(x)),  # 度数法
+}
+
+
+def apply_unary(name, x):
+    try:
+        # 小数の誤差を丸める（sin 30° = 0.49999999999999994 → 0.5）
+        return round(UNARY_FUNCS[name](x), 10)
+    except (ValueError, ZeroDivisionError, OverflowError):
+        return "Error"
 
 
 @ft.control
@@ -105,12 +134,19 @@ class CalcApp(ft.Container):
             self.reset()
 
         elif data == "←":
-            # 入力中の数字だけを消す（計算結果の表示中は何もしない）
             if not self.new_operand:
                 value = str(self.result.value)[:-1]
-                if value in ("", "-"):
+                if value in ("", "-"):#-だけ残る時も
                     value = "0"
                 self.result.value = value
+
+        elif data in UNARY_FUNCS:
+            result = apply_unary(data, float(self.result.value))
+            if result == "Error":
+                self.result.value = "Error"
+            else:
+                self.result.value = self.format_number(result)
+            self.new_operand = True
 
         elif data in ("1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "."):
             if self.result.value == "0" or self.new_operand:
