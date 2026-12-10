@@ -104,6 +104,14 @@ class CalcApp(ft.Container):
             self.result.value = "0"
             self.reset()
 
+        elif data == "←":
+            # 入力中の数字だけを消す（計算結果の表示中は何もしない）
+            if not self.new_operand:
+                value = str(self.result.value)[:-1]
+                if value in ("", "-"):
+                    value = "0"
+                self.result.value = value
+
         elif data in ("1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "."):
             if self.result.value == "0" or self.new_operand:
                 self.result.value = data
