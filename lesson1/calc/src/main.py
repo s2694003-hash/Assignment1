@@ -178,7 +178,7 @@ class CalcApp(ft.Container):
                 self.operand1 = float(self.result.value)
             self.new_operand = True
 
-        elif data in ("="):
+        elif data == "=":
             if self.last_operator is not None:
                 # 2回目以降の = ：答えに同じ計算をもう一度かける
                 self.result.value = self.calculate(
@@ -195,11 +195,11 @@ class CalcApp(ft.Container):
                     self.last_operand = operand2
             self.reset()
 
-        elif data in ("%"):
+        elif data == "%":
             self.result.value = float(self.result.value) / 100
             self.reset()
 
-        elif data in ("+/-"):
+        elif data == "+/-":
             if float(self.result.value) > 0:
                 self.result.value = "-" + str(self.result.value)
 
