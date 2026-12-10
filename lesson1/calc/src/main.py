@@ -11,6 +11,10 @@ def factorial(x):
     return math.factorial(int(x))
 
 
+MAX_DIGITS = 12  # 入力・表示できる桁数
+#幅的には32桁ほど表示したいが、floatの精度が15桁程度なので、12桁に丸めることで計算の正確さを保つ。
+
+
 # 表示中の数xを1つ受け取る科学計算
 UNARY_FUNCS = {
     "x²": lambda x: x**2,
@@ -41,6 +45,9 @@ class CalcButton(ft.Button):
 class DigitButton(CalcButton):
     bgcolor: ft.Colors = ft.Colors.WHITE_24
     color: ft.Colors = ft.Colors.WHITE
+    style: ft.ButtonStyle = field(
+        default_factory=lambda: ft.ButtonStyle(padding=0)
+    )
 
 
 @ft.control
@@ -59,6 +66,9 @@ class ExtraActionButton(CalcButton):
 class SciButton(CalcButton):
     bgcolor: ft.Colors = ft.Colors.WHITE_10
     color: ft.Colors = ft.Colors.WHITE
+    style: ft.ButtonStyle = field(
+        default_factory=lambda: ft.ButtonStyle(padding=0)
+    )
 
 
 @ft.control
@@ -160,11 +170,17 @@ class CalcApp(ft.Container):
             self.new_operand = True
 
         elif data in ("1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "."):
-            if self.result.value == "0" or self.new_operand:
-                self.result.value = data
+            value = str(self.result.value)
+            if value == "0" or self.new_operand:
+                # 最初に . を押したら 0. にする（"." だけだと float() で落ちる）
+                self.result.value = "0." if data == "." else data
                 self.new_operand = False
+            elif data == "." and "." in value:
+                pass  # 小数点は1つまで
+            elif data != "." and sum(c.isdigit() for c in value) >= MAX_DIGITS:
+                pass  # 12桁を超える入力は受け付けない
             else:
-                self.result.value = self.result.value + data
+                self.result.value = value + data
 
         elif data in ("+", "-", "*", "/", "xʸ"):
             self.result.value = self.calculate(
@@ -178,7 +194,7 @@ class CalcApp(ft.Container):
                 self.operand1 = float(self.result.value)
             self.new_operand = True
 
-        elif data in ("="):
+        elif data == "=":
             if self.last_operator is not None:
                 # 2回目以降の = ：答えに同じ計算をもう一度かける
                 self.result.value = self.calculate(
@@ -195,11 +211,11 @@ class CalcApp(ft.Container):
                     self.last_operand = operand2
             self.reset()
 
-        elif data in ("%"):
-            self.result.value = float(self.result.value) / 100
+        elif data == "%":
+            self.result.value = self.format_number(float(self.result.value) / 100)
             self.reset()
 
-        elif data in ("+/-"):
+        elif data == "+/-":
             if float(self.result.value) > 0:
                 self.result.value = "-" + str(self.result.value)
 
@@ -211,6 +227,14 @@ class CalcApp(ft.Container):
         self.update()
 
     def format_number(self, num):
+        # 無限大（inf）や非数（nan）は計算できないのでエラー
+        if math.isinf(num) or math.isnan(num):
+            return "Error"
+        # 大きすぎる・小さすぎる数は指数表示（例：1.2345679e+20）
+        if num != 0 and (abs(num) >= 10**MAX_DIGITS or abs(num) < 1e-9):
+            return f"{num:.8g}"
+        # 12桁に丸めて小数の誤差を消す（0.1 + 0.2 → 0.3）
+        num = float(f"{num:.{MAX_DIGITS}g}")
         if num % 1 == 0:
             return int(num)
         else:
