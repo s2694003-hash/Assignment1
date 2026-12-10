@@ -148,6 +148,10 @@ class CalcApp(ft.Container):
                 self.result.value = self.format_number(result)
             self.new_operand = True
 
+        elif data == "π":
+            self.result.value = round(math.pi, 10)
+            self.new_operand = True
+
         elif data in ("1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "."):
             if self.result.value == "0" or self.new_operand:
                 self.result.value = data
@@ -155,7 +159,7 @@ class CalcApp(ft.Container):
             else:
                 self.result.value = self.result.value + data
 
-        elif data in ("+", "-", "*", "/"):
+        elif data in ("+", "-", "*", "/", "xʸ"):
             self.result.value = self.calculate(
                 self.operand1, float(self.result.value), self.operator
             )
@@ -208,6 +212,16 @@ class CalcApp(ft.Container):
                 return "Error"
             else:
                 return self.format_number(operand1 / operand2)
+
+        elif operator == "xʸ":
+            try:
+                result = operand1**operand2
+            except (ZeroDivisionError, OverflowError):
+                return "Error"
+            # 負の数の小数乗（例：(-8)^0.5）は複素数になるのでエラー
+            if isinstance(result, complex):
+                return "Error"
+            return self.format_number(round(result, 10))
 
     def reset(self):
         self.operator = "+"
